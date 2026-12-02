@@ -121,12 +121,6 @@
       color: var(--buy);
     }
 
-    .status-pill.mismatch {
-      border-color: var(--sell-border);
-      background: var(--sell-bg);
-      color: var(--sell);
-    }
-
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -387,7 +381,6 @@
       color: var(--text-secondary);
     }
 
-    /* 10 секундийн дуут + зурган дохионы цонх */
     .entry-alert-overlay {
       position: fixed;
       inset: 0;
@@ -446,7 +439,7 @@
   <div class="app-shell">
     <header class="top-bar">
       <div class="pair-group">
-        <span class="terminal-badge">AUTOPILOT v2</span>
+        <span class="terminal-badge">AUTOPILOT v3</span>
         <span class="pair-title" id="displayPair">EUR/USD (AUTO FEED)</span>
         <select id="assetSelect" class="tf-select" aria-label="Asset">
           <option value="EUR/USD" selected>EUR/USD</option>
@@ -462,7 +455,6 @@
       </div>
     </header>
 
-    <!-- Нэгдсэн Шийдвэр -->
     <section class="card consensus-card" aria-live="polite">
       <div class="card-header">
         <span class="card-title">Автомат Шийдвэр (Dual Consensus + Self-Learning)</span>
@@ -498,7 +490,6 @@
       </div>
     </section>
 
-    <!-- Хоёр Хөдөлгүүрийн Төлөв & Автомат Сургалтын Жин -->
     <section class="engines-grid">
       <article class="card">
         <div class="card-header">
@@ -543,7 +534,6 @@
       </article>
     </section>
 
-    <!-- Индикаторууд -->
     <section class="card">
       <div class="card-header">
         <span class="card-title">Автомат Индикатор ба 3 Лааны Таамаглал</span>
@@ -560,7 +550,6 @@
       </div>
     </section>
 
-    <!-- Автомат Ажиллагаа ба Өөрийгөө Сургасан Түүх -->
     <section class="card">
       <div class="card-header">
         <span class="card-title">Автомат Арилжаа ба Өөрийгөө Сургах Журнал</span>
@@ -572,7 +561,6 @@
     </section>
   </div>
 
-  <!-- Минут бүрийн сүүлийн 10 секундэд гарч ирэх дуут + зурган дохио -->
   <div id="entryAlertOverlay" class="entry-alert-overlay" aria-live="assertive">
     <div class="entry-alert-card">
       <div class="entry-alert-header">
@@ -590,9 +578,6 @@
   </div>
 
   <script>
-    /* =========================================================================
-       1. АВТОМАТ ХАНШИЙН ӨГӨГДӨЛ ТАТАГЧ (LIVE API + FALLBACK FEED)
-       ========================================================================= */
     const AutoMarketFeedModule = (() => {
       const symbolMap = {
         "EUR/USD": "EURUSDT",
@@ -626,11 +611,8 @@
               }
             }
           }
-        } catch (_) {
-          // Сүлжээний хязгаарлалттай үед доорх тогтвортой feed рүү шилжинэ
-        }
+        } catch (_) {}
 
-        // Бодит цагийн минутын синхрончлогдсон ханшийн урсгал
         const nowMin = Math.floor(Date.now() / 60000);
         const baseMap = {
           "EUR/USD": 1.0845,
@@ -662,9 +644,6 @@
       return { fetchCandles };
     })();
 
-    /* =========================================================================
-       2. ИНДИКАТОР ТООЦООЛУУР (BB 20,2 | KC 20,10,2 | RSI 14 | Stoch 14,3,3)
-       ========================================================================= */
     const IndicatorEngineModule = (() => {
       function sma(values, period) {
         if (values.length < period) return null;
@@ -749,9 +728,6 @@
       return { compute };
     })();
 
-    /* =========================================================================
-       3. DUAL ENGINE & CONSENSUS ARBITER
-       ========================================================================= */
     const Engine1Module = (() => {
       function evaluate(ind, weight = 1.0) {
         if (!ind || !ind.ready) {
@@ -860,11 +836,8 @@
       return { arbitrate };
     })();
 
-    /* =========================================================================
-       4. АВТОМАТ ӨӨРИЙГӨӨ СУРГАХ СИСТЕМ (SELF-LEARNING LEDGER)
-       ========================================================================= */
     const SelfLearningLedgerModule = (() => {
-      const STORAGE_KEY = "PO_AUTOPILOT_SELF_LEARN_V2";
+      const STORAGE_KEY = "PO_AUTOPILOT_SELF_LEARN_V3";
 
       function loadState() {
         try {
@@ -910,10 +883,7 @@
 
       function settlePendingTradeIfReady(state, currentAsset, currentPrice) {
         const pt = state.pendingTrade;
-        if (!pt) return null;
-        if (pt.asset !== currentAsset) return null;
-
-        // 1 минутын (55+ сек) дараа хаалтын үнэтэй харьцуулж WIN/LOSS-ийг автоматаар тогтооно
+        if (!pt || pt.asset !== currentAsset) return null;
         if (Date.now() - pt.entryTime < 55000) return null;
 
         const isWin = pt.signal === "BUY" ? currentPrice > pt.entryPrice : currentPrice < pt.entryPrice;
@@ -946,9 +916,6 @@
       return { loadState, saveState, openAutoDemoTrade, settlePendingTradeIfReady };
     })();
 
-    /* =========================================================================
-       5. ДУУТ ДОХИО БА NATIVE BRIDGE
-       ========================================================================= */
     const SoundAlertModule = (() => {
       let audioCtx = null;
 
@@ -979,9 +946,6 @@
       return { playAlertTone };
     })();
 
-    /* =========================================================================
-       6. АВТОМАТ КОНТРОЛЛЕР (ГАР ОРОЛЦООГҮЙ 1 МИНУТЫН ЦИКЛ)
-       ========================================================================= */
     (() => {
       const state = {
         ledger: SelfLearningLedgerModule.loadState(),
@@ -1201,7 +1165,6 @@
         state.candles = feed.candles;
         const latestCandle = state.candles[state.candles.length - 1];
 
-        // 1. Өмнөх автомат демо оролтын үр дүнг шалгаж өөрийгөө сургах (WIN/LOSS)
         if (latestCandle) {
           const settled = SelfLearningLedgerModule.settlePendingTradeIfReady(state.ledger, asset, latestCandle.c);
           if (settled) {
@@ -1211,7 +1174,6 @@
           }
         }
 
-        // 2. Индикатор & Dual Engine шинжилгээ
         const ind = IndicatorEngineModule.compute(state.candles);
         if (ind.ready) {
           els.indBB.textContent = `U:${ind.bb.upper.toFixed(4)} / L:${ind.bb.lower.toFixed(4)}`;
@@ -1254,7 +1216,6 @@
         refreshUI();
       }
 
-      // Минут бүрийн 10 секундын дохио + 00 секундэд автомат демо оролт хийх таймер
       setInterval(async () => {
         const now = new Date();
         const sec = now.getSeconds();
@@ -1265,7 +1226,6 @@
 
         if (!state.autopilotEnabled) return;
 
-        // Минутын 50 дахь секунд (сүүлийн 10 сек) -> өгөгдөл татаж дуут + зурган дохио гаргах
         if (rem > 0 && rem <= 10) {
           if (state.alertShownMinute !== minKey) {
             state.alertShownMinute = minKey;
@@ -1277,7 +1237,6 @@
           }
         }
 
-        // Минутын 00 дахь секунд -> цонх автоматаар арилж, демо оролтыг өөрөө хийнэ
         if (sec === 0 && state.entryDoneMinute !== minKey) {
           state.entryDoneMinute = minKey;
           hide10sOverlay();

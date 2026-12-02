@@ -39,7 +39,6 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void triggerDemoOrder(String side) {
-            // Хязгаарлалтгүй автомат демо оролтын hook
         }
     }
 }
